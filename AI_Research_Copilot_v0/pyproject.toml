@@ -1,0 +1,9 @@
+[project]
+name = "ai-ux-interview-core"
+version = "0.3.0"
+description = "Knowledge-grounded AI interview copilot with human review and evaluation traces."
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.ruff]
+line-length = 100
