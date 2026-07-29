@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "judge_result_v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "target_id": {"type": "string"},
+    "overall_score": {"type": "number", "minimum": 1, "maximum": 5},
+    "publish_readiness": {
+      "type": "string",
+      "enum": ["publish_ready", "needs_revision", "blocked"]
+    },
+    "dimension_scores": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "dimension": {"type": "string"},
+          "score": {"type": "number", "minimum": 1, "maximum": 5},
+          "finding": {"type": "string"},
+          "evidence_ids": {"type": "array", "items": {"type": "string"}}
+        },
+        "required": ["dimension", "score", "finding", "evidence_ids"]
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "issue_id": {"type": "string"},
+          "target_id": {"type": "string"},
+          "severity": {"type": "string", "enum": ["low", "medium", "high", "critical"]},
+          "dimension": {"type": "string"},
+          "finding": {"type": "string"},
+          "evidence_ids": {"type": "array", "items": {"type": "string"}},
+          "revision_instruction": {"type": "string"}
+        },
+        "required": [
+          "issue_id",
+          "target_id",
+          "severity",
+          "dimension",
+          "finding",
+          "evidence_ids",
+          "revision_instruction"
+        ]
+      }
+    },
+    "judge_note": {"type": "string"}
+  },
+  "required": [
+    "target_id",
+    "overall_score",
+    "publish_readiness",
+    "dimension_scores",
+    "issues",
+    "judge_note"
+  ]
+}

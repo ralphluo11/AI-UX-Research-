@@ -106,6 +106,24 @@ class InterviewWebTests(unittest.TestCase):
         self.assertIn('baseUrl: ""', api_js)
         self.assertIn("createParticipantLink", api_js)
 
+    def test_evaluation_framework_and_hard_validation_api(self) -> None:
+        status, framework = self.request_json("/api/evaluation-framework")
+        self.assertEqual(status, 200)
+        self.assertEqual(framework["pipeline_id"], "interview_to_reviewed_report")
+        self.assertEqual(framework["asset_errors"], [])
+        self.assertEqual(len(framework["stages"]), 11)
+
+        case_path = ROOT / "evals" / "report_cases" / "valid_traceability_case.json"
+        case = json.loads(case_path.read_text(encoding="utf-8"))
+        status, result = self.request_json(
+            "/api/evaluation-framework/validate",
+            method="POST",
+            payload=case["bundle"],
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(result["deterministic_validation"]["status"], "passed")
+        self.assertEqual(result["judge_trace"]["status"], "waiting_for_provider")
+
     def test_create_session_and_knowledge_enhanced_answer(self) -> None:
         session = self.create_session()
         self.assertEqual(session["status"], "active")

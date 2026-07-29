@@ -1,0 +1,41 @@
+{
+  "policy_id": "analysis_traceability",
+  "version": "1.0.0",
+  "rules": [
+    {
+      "id": "quote_exact_substring",
+      "severity": "critical",
+      "description": "Every direct quote must be an exact substring of its source transcript."
+    },
+    {
+      "id": "evidence_has_turn",
+      "severity": "critical",
+      "description": "Every Evidence Unit must link to a valid Interview Turn."
+    },
+    {
+      "id": "insight_has_evidence",
+      "severity": "critical",
+      "description": "Every Insight must link to at least one non-rejected Evidence Unit."
+    },
+    {
+      "id": "recommendation_has_insight",
+      "severity": "critical",
+      "description": "Every Recommendation must link to at least one Insight."
+    },
+    {
+      "id": "rejected_evidence_excluded",
+      "severity": "critical",
+      "description": "Rejected Evidence cannot support a published Insight or Report claim."
+    },
+    {
+      "id": "raw_and_final_preserved",
+      "severity": "high",
+      "description": "AI raw output and human final output must be stored separately."
+    },
+    {
+      "id": "version_metadata_present",
+      "severity": "high",
+      "description": "Prompt, model, schema, rubric, and knowledge versions must be recorded."
+    }
+  ]
+}

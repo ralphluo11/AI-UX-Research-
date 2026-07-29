@@ -28,6 +28,9 @@ class InterviewRequestHandler(BaseHTTPRequestHandler):
         if path == "/api/study":
             self._send_json(self.application.study_payload())
             return
+        if path == "/api/evaluation-framework":
+            self._send_json(self.application.evaluation_framework_payload())
+            return
         if path.startswith("/api/sessions/") and path.endswith("/evaluation"):
             session_id = (
                 path.removeprefix("/api/sessions/")
@@ -56,6 +59,14 @@ class InterviewRequestHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         path = urlparse(self.path).path
+        if path == "/api/evaluation-framework/validate":
+            try:
+                self._send_json(
+                    self.application.validate_report_bundle(self._read_json())
+                )
+            except ValueError as exc:
+                self._send_error(HTTPStatus.BAD_REQUEST, str(exc))
+            return
         if path == "/api/sessions":
             self._send_json(
                 self.application.create_session(),

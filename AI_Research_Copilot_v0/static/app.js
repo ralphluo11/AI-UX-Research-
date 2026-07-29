@@ -1,4 +1,4 @@
-const DEMO_VERSION = 4;
+const DEMO_VERSION = 5;
 
 const defaultState = {
   version: DEMO_VERSION,
@@ -126,6 +126,7 @@ const defaultState = {
     },
   ],
   selectedEvidence: "EV-014",
+  selectedPipelineStage: "report_judge",
   participant: {
     step: "consent",
     questionIndex: 0,
@@ -136,6 +137,8 @@ const defaultState = {
 const saved = JSON.parse(localStorage.getItem("ai-ux-demo-state") || "null");
 const state = saved?.version === DEMO_VERSION ? saved : structuredClone(defaultState);
 let runtime = { generation_mode: "deterministic", model: null };
+let framework = null;
+let frameworkRunResult = null;
 let timer = null;
 let recordingSeconds = 0;
 
@@ -746,18 +749,111 @@ function renderKnowledge() {
 }
 
 function renderEvaluation() {
+  const fallbackStages = [
+    ["answer_interpreter", "Answer interpretation", "llm", "low"],
+    ["evidence_extractor", "Evidence extraction", "llm", "medium"],
+    ["quote_validator", "Exact quote validation", "deterministic", null],
+    ["theme_generator", "Theme synthesis", "llm", "medium"],
+    ["insight_generator", "Candidate insights", "llm", "high"],
+    ["insight_judge", "Insight judge", "judge", "high"],
+    ["report_generator", "Report generation", "llm", "high"],
+    ["report_hard_validation", "Report hard validation", "deterministic", null],
+    ["report_judge", "Report judge", "judge", "high"],
+    ["report_reviser", "Targeted revision", "llm", "medium"],
+    ["human_approval", "Researcher approval", "human", null],
+  ].map(([id, label, kind, reasoning_effort], index) => ({
+    id,
+    label,
+    kind,
+    reasoning_effort,
+    order: index + 1,
+    prompt_version: kind === "llm" || kind === "judge" ? "v1" : null,
+    schema_version: kind === "llm" || kind === "judge" ? "v1" : null,
+    rubric_version: kind === "judge" ? "v1" : null,
+  }));
+  const stages = framework?.stages?.length ? framework.stages : fallbackStages;
+  const selected =
+    stages.find((stage) => stage.id === state.selectedPipelineStage) ||
+    stages.find((stage) => stage.id === "report_judge") ||
+    stages[0];
+  const stageNotes = {
+    answer_interpreter: ["Research Brief + Q+A Turn", "Structured interpretation", "No participant-answer completion"],
+    evidence_extractor: ["Reviewed Q+A adjacency pairs", "Evidence Unit candidates", "Exact quotes verified next"],
+    quote_validator: ["Evidence candidates + source transcript", "Pass / block with offsets", "Deterministic, model cannot override"],
+    theme_generator: ["Reviewed Evidence Units", "Themes + variation", "No Insights in this stage"],
+    insight_generator: ["Themes + reviewed Evidence", "Candidate Insights", "Must include uncertainty"],
+    insight_judge: ["Candidate Insight + Evidence + Rubric", "Scores + issue list", "Independent context"],
+    report_generator: ["Reviewed Insights + Evidence", "Traceable report draft", "No outside facts"],
+    report_hard_validation: ["Report bundle + version metadata", "Blocking rule results", "Runs before LLM Judge"],
+    report_judge: ["Report + Evidence graph + Rubric", "Scores + targeted issues", "Cannot rewrite report"],
+    report_reviser: ["Judge issues + original report", "Localized revisions", "Untargeted sections preserved"],
+    human_approval: ["AI raw + revised output + trace", "Human final", "Required before publication"],
+  };
+  const notes = stageNotes[selected.id] || ["Stage input", "Structured output", "Versioned control"];
+  const hardStatus = frameworkRunResult?.deterministic_validation?.status;
+  const judgeStatus = frameworkRunResult?.judge_trace?.status;
   return shell(`
     <main class="page">
       ${pageHeader(
-        "Probe evaluations",
-        "使用同一输入对比 Generic 与 Knowledge-enhanced 追问，并保留盲评与 Bad Case。",
-        '<button class="button">Export CSV</button><button class="button primary">Run 24 cases</button>',
+        "Evaluation & Pipeline Lab",
+        "逐层检查从 Transcript 到 Reviewed Report 的输入、输出、硬规则和模型评分。",
+        '<button class="button">Export traces</button><button class="button primary" id="run-framework-check">Run demo check</button>',
       )}
       <section class="metric-grid">
-        <div class="metric"><span class="metric-label">Golden cases</span><strong>24</strong><small>All runnable</small></div>
-        <div class="metric"><span class="metric-label">Knowledge preferred</span><strong>71%</strong><small>+18 pts vs generic</small></div>
-        <div class="metric"><span class="metric-label">Neutrality</span><strong>4.8</strong><small>Equal to generic</small></div>
-        <div class="metric"><span class="metric-label">Leakage / invalid cards</span><strong>0</strong><small>Guardrail passed</small></div>
+        <div class="metric"><span class="metric-label">Pipeline stages</span><strong>${stages.length}</strong><small>Each stage replayable</small></div>
+        <div class="metric"><span class="metric-label">Hard rules</span><strong>${framework?.hard_rules?.length || 7}</strong><small>Model cannot override</small></div>
+        <div class="metric"><span class="metric-label">Methodology</span><strong>${framework?.status === "configured" ? "Ready" : "Draft"}</strong><small>${framework?.status === "configured" ? "Content loaded" : "Waiting for your v1"}</small></div>
+        <div class="metric"><span class="metric-label">Framework assets</span><strong>${framework?.asset_errors?.length || 0}</strong><small>${framework?.asset_errors?.length ? "Issues found" : "All linked"}</small></div>
+      </section>
+      <section class="panel">
+        <div class="panel-header"><div><h2>Interview → Result pipeline</h2><p>Framework ${framework?.version || "1.0.0"} · provider-neutral</p></div><span class="chip ${framework?.status === "configured" ? "green" : "amber"}">${framework?.status === "configured" ? "Configured" : "Awaiting methodology"}</span></div>
+        <div class="pipeline-lab">
+          <div class="pipeline-stage-list">
+            ${stages
+              .map(
+                (stage) => `
+                  <button class="pipeline-stage ${stage.id === selected.id ? "active" : ""}" data-pipeline-stage="${stage.id}">
+                    <span class="pipeline-order">${String(stage.order).padStart(2, "0")}</span>
+                    <span class="pipeline-copy"><strong>${escapeHtml(stage.label)}</strong><small>${escapeHtml(stage.kind)}${stage.reasoning_effort ? ` · ${escapeHtml(stage.reasoning_effort)}` : ""}</small></span>
+                    <span class="pipeline-state ${stage.kind}">${stage.kind === "deterministic" ? "RULE" : stage.kind === "human" ? "HUMAN" : stage.kind === "judge" ? "JUDGE" : "LLM"}</span>
+                  </button>
+                `,
+              )
+              .join("")}
+          </div>
+          <div class="pipeline-detail">
+            <div class="pipeline-detail-head">
+              <div><span class="report-kicker">Stage ${String(selected.order).padStart(2, "0")}</span><h3>${escapeHtml(selected.label)}</h3></div>
+              <span class="chip ${selected.kind === "deterministic" ? "green" : selected.kind === "judge" ? "blue" : "gray"}">${escapeHtml(selected.kind)}</span>
+            </div>
+            <div class="audit-grid">
+              <div><span>Input</span><strong>${escapeHtml(notes[0])}</strong></div>
+              <div><span>Output</span><strong>${escapeHtml(notes[1])}</strong></div>
+              <div><span>Control</span><strong>${escapeHtml(notes[2])}</strong></div>
+              <div><span>Reasoning</span><strong>${escapeHtml(selected.reasoning_effort || "Not applicable")}</strong></div>
+              <div><span>Prompt</span><strong>${escapeHtml(selected.prompt_version || "Deterministic")}</strong></div>
+              <div><span>Schema / Rubric</span><strong>${escapeHtml([selected.schema_version, selected.rubric_version].filter(Boolean).join(" / ") || "Policy v1")}</strong></div>
+            </div>
+            ${
+              selected.kind === "judge"
+                ? `<div class="callout" style="margin-top:16px"><span>Judge 接收 Evidence graph、Rubric 和生成结果，但不读取 Generator rationale，也不能绕过 hard validation。</span></div>`
+                : ""
+            }
+            <div class="framework-run">
+              <div>
+                <strong>Latest framework check</strong>
+                <p>${hardStatus ? `Hard validation: ${escapeHtml(hardStatus)} · Judge: ${escapeHtml(judgeStatus)}` : "使用内置可追溯样例运行硬规则；LLM Judge 会保持等待，直到 API provider 接入。"}</p>
+              </div>
+              <span class="chip ${hardStatus === "passed" ? "green" : "gray"}">${hardStatus ? escapeHtml(hardStatus) : "Not run"}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-header"><div><h2>Your methodology inbox</h2><p>Write natural-language research judgment first; prompts and rubrics stay versioned separately</p></div><span class="chip amber">Waiting for v1</span></div>
+        <div class="panel-body">
+          <div class="callout amber"><strong>Next input</strong><span><code>research_logic/inbox/research_methodology.md</code> 已准备好。填写 Evidence、Theme、Insight、Report 和 Judge 的标准及正反案例即可，不需要先写成 Prompt。</span></div>
+        </div>
       </section>
       <section class="panel">
         <div class="panel-header"><div><h2>Golden set results</h2><p>Latest batch · evaluation schema v0.4</p></div><span class="chip green">24 / 24 complete</span></div>
@@ -776,6 +872,48 @@ function renderEvaluation() {
       </section>
     </main>
   `, "Evaluations");
+}
+
+function demoValidationBundle() {
+  const answer = "靠近后壁的蔬菜有时候会冻住，但门边的饮料又感觉不够冷。";
+  const quote = "靠近后壁的蔬菜有时候会冻住";
+  return {
+    evidence: [
+      {
+        evidence_id: "EV-DEMO-001",
+        turn_id: "TURN-DEMO-001",
+        full_answer: answer,
+        exact_quote: quote,
+        review_status: "accepted",
+        ai_raw: { exact_quote: quote },
+        human_final: { exact_quote: quote },
+      },
+    ],
+    insights: [
+      {
+        insight_id: "INS-DEMO-001",
+        claim: "用户感受到不同存储位置之间的温度体验不一致。",
+        evidence_ids: ["EV-DEMO-001"],
+      },
+    ],
+    recommendations: [
+      {
+        recommendation_id: "REC-DEMO-001",
+        text: "探索能够解释不同区域状态的反馈。",
+        insight_ids: ["INS-DEMO-001"],
+      },
+    ],
+    report: {
+      report_id: "REPORT-DEMO-001",
+      direct_quotes: [{ evidence_id: "EV-DEMO-001", quote }],
+      versions: {
+        prompt: "report_generator_v1",
+        model: "provider_pending",
+        schema: "report_v1",
+        rubric: "report_rubric_v1",
+      },
+    },
+  };
 }
 
 function participantQuestions() {
@@ -933,6 +1071,34 @@ function bindPageEvents() {
     element.addEventListener("click", () => routeTo(element.dataset.route)),
   );
   $("#mobile-menu")?.addEventListener("click", () => $("#sidebar")?.classList.toggle("open"));
+  $$("[data-pipeline-stage]").forEach((button) =>
+    button.addEventListener("click", () => {
+      state.selectedPipelineStage = button.dataset.pipelineStage;
+      persist();
+      render();
+    }),
+  );
+  $("#run-framework-check")?.addEventListener("click", async () => {
+    const button = $("#run-framework-check");
+    button.disabled = true;
+    button.textContent = "Checking…";
+    try {
+      frameworkRunResult = await window.ResearchAPI.validateReportBundle(
+        demoValidationBundle(),
+      );
+      const status = frameworkRunResult.deterministic_validation.status;
+      toast(
+        status === "passed"
+          ? "7 项硬规则全部通过；LLM Judge 正等待 provider 接入。"
+          : "硬规则发现阻断问题，请查看 Pipeline Lab。",
+      );
+      render();
+    } catch (error) {
+      toast(`Framework check failed: ${error.message}`);
+      button.disabled = false;
+      button.textContent = "Run demo check";
+    }
+  });
 
   $("#save-setup")?.addEventListener("click", saveSetup);
   $("#generate-guide")?.addEventListener("click", () => {
@@ -1120,12 +1286,19 @@ document.addEventListener("click", async (event) => {
 window.addEventListener("hashchange", render);
 
 async function initialize() {
-  try {
-    const response = await fetch("/api/health");
-    if (response.ok) runtime = await response.json();
-  } catch {
-    runtime = { generation_mode: "deterministic", model: null };
-  }
+  const [healthResult, frameworkResult] = await Promise.allSettled([
+    fetch("/api/health").then((response) => {
+      if (!response.ok) throw new Error("health_unavailable");
+      return response.json();
+    }),
+    window.ResearchAPI.getEvaluationFramework(),
+  ]);
+  runtime =
+    healthResult.status === "fulfilled"
+      ? healthResult.value
+      : { generation_mode: "deterministic", model: null };
+  framework =
+    frameworkResult.status === "fulfilled" ? frameworkResult.value : null;
   render();
 }
 

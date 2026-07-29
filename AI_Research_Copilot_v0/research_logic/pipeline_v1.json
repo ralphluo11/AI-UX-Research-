@@ -1,0 +1,91 @@
+{
+  "pipeline_id": "interview_to_reviewed_report",
+  "version": "1.0.0",
+  "stages": [
+    {
+      "id": "answer_interpreter",
+      "label": "Answer interpretation",
+      "kind": "llm",
+      "prompt": "prompts/answer_interpreter_v1.md",
+      "schema": "schemas/answer_interpretation_v1.json",
+      "reasoning_effort": "low"
+    },
+    {
+      "id": "evidence_extractor",
+      "label": "Evidence extraction",
+      "kind": "llm",
+      "prompt": "prompts/evidence_extractor_v1.md",
+      "schema": "schemas/evidence_unit_v1.json",
+      "rubric": "rubrics/evidence_rubric_v1.json",
+      "reasoning_effort": "medium"
+    },
+    {
+      "id": "quote_validator",
+      "label": "Exact quote validation",
+      "kind": "deterministic",
+      "policy": "policies/hard_rules_v1.json"
+    },
+    {
+      "id": "theme_generator",
+      "label": "Theme synthesis",
+      "kind": "llm",
+      "prompt": "prompts/theme_generator_v1.md",
+      "schema": "schemas/theme_v1.json",
+      "reasoning_effort": "medium"
+    },
+    {
+      "id": "insight_generator",
+      "label": "Candidate insights",
+      "kind": "llm",
+      "prompt": "prompts/insight_generator_v1.md",
+      "schema": "schemas/insight_v1.json",
+      "rubric": "rubrics/insight_rubric_v1.json",
+      "reasoning_effort": "high"
+    },
+    {
+      "id": "insight_judge",
+      "label": "Insight judge",
+      "kind": "judge",
+      "prompt": "prompts/insight_judge_v1.md",
+      "schema": "schemas/judge_result_v1.json",
+      "rubric": "rubrics/insight_rubric_v1.json",
+      "reasoning_effort": "high"
+    },
+    {
+      "id": "report_generator",
+      "label": "Report generation",
+      "kind": "llm",
+      "prompt": "prompts/report_generator_v1.md",
+      "schema": "schemas/report_v1.json",
+      "reasoning_effort": "high"
+    },
+    {
+      "id": "report_hard_validation",
+      "label": "Report hard validation",
+      "kind": "deterministic",
+      "policy": "policies/hard_rules_v1.json"
+    },
+    {
+      "id": "report_judge",
+      "label": "Report judge",
+      "kind": "judge",
+      "prompt": "prompts/report_judge_v1.md",
+      "schema": "schemas/judge_result_v1.json",
+      "rubric": "rubrics/report_rubric_v1.json",
+      "reasoning_effort": "high"
+    },
+    {
+      "id": "report_reviser",
+      "label": "Targeted revision",
+      "kind": "llm",
+      "prompt": "prompts/report_reviser_v1.md",
+      "schema": "schemas/report_v1.json",
+      "reasoning_effort": "medium"
+    },
+    {
+      "id": "human_approval",
+      "label": "Researcher approval",
+      "kind": "human"
+    }
+  ]
+}

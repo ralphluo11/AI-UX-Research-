@@ -1,0 +1,14 @@
+{
+  "rubric_id": "evidence_quality",
+  "version": "1.0.0",
+  "scale": {"min": 1, "max": 5},
+  "dimensions": [
+    {"id": "context_completeness", "weight": 0.25, "description": "The Q+A pair preserves enough context to interpret the quote."},
+    {"id": "quote_representativeness", "weight": 0.25, "description": "The selected quote accurately represents the participant's answer."},
+    {"id": "tag_fit", "weight": 0.2, "description": "Primary and secondary tags match the research meaning and context."},
+    {"id": "decision_relevance", "weight": 0.15, "description": "The evidence is relevant to a Research Question or Business Decision."},
+    {"id": "interpretation_restraint", "weight": 0.15, "description": "The extraction does not add mechanisms, causes, or intent not stated by the participant."}
+  ],
+  "thresholds": {"accept": 4.0, "needs_revision": 3.0},
+  "blocking_dimensions": ["interpretation_restraint"]
+}

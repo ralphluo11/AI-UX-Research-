@@ -17,6 +17,16 @@
     return body;
   }
 
+  async function frameworkRequest(path, options = {}) {
+    const response = await fetch(`${config.baseUrl}${path}`, {
+      headers: { "Content-Type": "application/json", ...options.headers },
+      ...options,
+    });
+    const body = await response.json();
+    if (!response.ok) throw new Error(body.error || "request_failed");
+    return body;
+  }
+
   window.ResearchAPI = {
     config,
     health: () => request("/api/health"),
@@ -51,5 +61,12 @@
       request(`/api/sessions/${id}/analysis`, { method: "POST" }),
     createReport: (id) =>
       request(`/api/studies/${id}/reports`, { method: "POST" }),
+    getEvaluationFramework: () =>
+      frameworkRequest("/api/evaluation-framework"),
+    validateReportBundle: (payload) =>
+      frameworkRequest("/api/evaluation-framework/validate", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }),
   };
 })();

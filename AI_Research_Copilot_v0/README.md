@@ -81,9 +81,38 @@ PYTHONPATH=src python3 -m ai_ux_core.web
 5. 回到 `Live interview`，接受、编辑或拒绝 AI Candidate Probe；
 6. 在 `Evidence & insights` 审核 Evidence，并查看完整 Traceability；
 7. 打开 `Research report`，直接编辑并检查引用；
-8. 查看 `Knowledge` 与 `Evaluations` 的 API / Golden Set 占位。
+8. 在 `Evaluations` 打开 Pipeline Lab，逐层查看 Transcript → Report；
+9. 运行 Demo Check，验证 hard rules 通过且 LLM Judge 等待 provider；
+10. 查看 `Knowledge` 与 Golden Set 占位。
 
 Demo 状态保存在浏览器 `localStorage`，刷新不会丢失；清除站点数据可恢复初始场景。
+
+## Research logic and Judge framework
+
+研究方法、Prompt、Schema、Rubric 与代码规则已经分层：
+
+```text
+research_logic/
+├── inbox/research_methodology.md
+├── prompts/
+├── rubrics/
+├── schemas/
+├── policies/
+└── pipeline_v1.json
+```
+
+研究员的第一版内容写入：
+
+```text
+research_logic/inbox/research_methodology.md
+```
+
+可以直接用自然语言描述 Evidence、Tag、Theme、Insight、Report 和 Judge 标准，
+以及正反案例，不需要先改写成 Prompt。
+
+当前 Pipeline 包含 11 个可独立追踪的 Stage。Report Judge 之前固定执行 7 项
+hard rules；Critical 失败会阻止 Judge 和发布。无 Analysis Provider 时，模型
+Stage 明确返回 `waiting_for_provider`，不会伪装成 AI 结果。
 
 ## 推荐测试
 
@@ -141,6 +170,8 @@ Human Review 和 Evaluation schema 不需要改。
 | `POST` | `/api/sessions/{id}/answers` | 提交 final transcript，生成下一问 |
 | `POST` | `/api/sessions/{id}/reviews` | 接受、修改或拒绝追问并评分 |
 | `GET` | `/api/sessions/{id}/evaluation` | 导出可评估记录 |
+| `GET` | `/api/evaluation-framework` | 查看 Pipeline 与所有版本化资产状态 |
+| `POST` | `/api/evaluation-framework/validate` | 运行 Report hard validation |
 
 ## API integration points
 

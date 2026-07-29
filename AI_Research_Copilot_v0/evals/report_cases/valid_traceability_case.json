@@ -1,0 +1,50 @@
+{
+  "case_id": "REPORT-TRACE-001",
+  "description": "A minimal synthetic bundle that passes every hard traceability rule.",
+  "bundle": {
+    "evidence": [
+      {
+        "evidence_id": "EV-001",
+        "turn_id": "TURN-001",
+        "full_answer": "靠近后壁的蔬菜有时候会冻住，但门边的饮料又感觉不够冷。",
+        "exact_quote": "靠近后壁的蔬菜有时候会冻住",
+        "review_status": "accepted",
+        "ai_raw": {"exact_quote": "靠近后壁的蔬菜有时候会冻住"},
+        "human_final": {"exact_quote": "靠近后壁的蔬菜有时候会冻住"}
+      }
+    ],
+    "insights": [
+      {
+        "insight_id": "INS-001",
+        "claim": "用户感受到不同存储位置之间的温度体验不一致。",
+        "evidence_ids": ["EV-001"]
+      }
+    ],
+    "recommendations": [
+      {
+        "recommendation_id": "REC-001",
+        "text": "探索能够解释不同区域状态的反馈。",
+        "insight_ids": ["INS-001"]
+      }
+    ],
+    "report": {
+      "report_id": "REPORT-001",
+      "direct_quotes": [
+        {
+          "evidence_id": "EV-001",
+          "quote": "靠近后壁的蔬菜有时候会冻住"
+        }
+      ],
+      "versions": {
+        "prompt": "report_generator_v1",
+        "model": "provider_pending",
+        "schema": "report_v1",
+        "rubric": "report_rubric_v1"
+      }
+    }
+  },
+  "expected": {
+    "deterministic_status": "passed",
+    "judge_status_without_provider": "waiting_for_provider"
+  }
+}

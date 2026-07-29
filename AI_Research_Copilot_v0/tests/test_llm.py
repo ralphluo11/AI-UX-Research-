@@ -1,9 +1,14 @@
 import json
+import os
 import threading
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from unittest.mock import patch
 
-from ai_ux_core.llm import OpenAIResponsesProbeGenerator
+from ai_ux_core.llm import (
+    OpenAIResponsesProbeGenerator,
+    build_probe_generator_from_env,
+)
 from ai_ux_core.models import (
     AnswerContext,
     GuideQuestion,
@@ -120,6 +125,21 @@ class ResponsesAdapterTests(unittest.TestCase):
         self.assertFalse(payload["store"])
         self.assertEqual(payload["text"]["format"]["type"], "json_schema")
         self.assertTrue(payload["text"]["format"]["strict"])
+
+    def test_empty_optional_env_values_use_safe_defaults(self):
+        env = {
+            "AI_UX_LLM_API_KEY": "test-key",
+            "AI_UX_LLM_BASE_URL": "",
+            "AI_UX_LLM_MODEL": "",
+            "AI_UX_LLM_TIMEOUT_SECONDS": "",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            generator = build_probe_generator_from_env()
+
+        self.assertIsNotNone(generator)
+        self.assertEqual(generator.base_url, "https://api.openai.com/v1")
+        self.assertEqual(generator.model_name, "gpt-5.6-terra")
+        self.assertEqual(generator.timeout_seconds, 20.0)
 
 
 if __name__ == "__main__":

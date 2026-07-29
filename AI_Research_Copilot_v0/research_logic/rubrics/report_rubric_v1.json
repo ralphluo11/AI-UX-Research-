@@ -1,0 +1,19 @@
+{
+  "rubric_id": "report_quality",
+  "version": "1.0.0",
+  "scale": {"min": 1, "max": 5},
+  "dimensions": [
+    {"id": "evidence_sufficiency", "weight": 0.14, "description": "Claims use enough relevant, reviewed Evidence for their stated scope."},
+    {"id": "claim_evidence_alignment", "weight": 0.16, "description": "Every substantive claim accurately reflects its linked Evidence."},
+    {"id": "unsupported_inference", "weight": 0.16, "description": "The Report avoids unsupported mechanisms, causality, intent, and prevalence."},
+    {"id": "counter_evidence_handling", "weight": 0.1, "description": "Contradictory evidence, minority patterns, and uncertainty are visible."},
+    {"id": "specificity", "weight": 0.08, "description": "Findings are concrete and distinguishable from generic summaries."},
+    {"id": "novelty", "weight": 0.08, "description": "The Report synthesizes rather than copying transcript content."},
+    {"id": "decision_relevance", "weight": 0.1, "description": "The Report clearly supports the Business Decision."},
+    {"id": "actionability", "weight": 0.08, "description": "Recommendations are specific and proportionate to the Evidence."},
+    {"id": "non_redundancy", "weight": 0.05, "description": "Insights and recommendations do not repeat the same meaning."},
+    {"id": "uncertainty_calibration", "weight": 0.05, "description": "Confidence language matches Evidence strength and sample limitations."}
+  ],
+  "thresholds": {"publish_ready": 4.2, "needs_revision": 3.2},
+  "blocking_dimensions": ["claim_evidence_alignment", "unsupported_inference"]
+}

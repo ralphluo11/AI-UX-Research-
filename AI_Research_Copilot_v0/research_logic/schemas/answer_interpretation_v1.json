@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "answer_interpretation_v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "product_or_feature": {"type": ["string", "null"]},
+    "usage_context": {"type": ["string", "null"]},
+    "user_behavior": {"type": ["string", "null"]},
+    "observable_signal": {"type": ["string", "null"]},
+    "impact": {"type": ["string", "null"]},
+    "emotion": {"type": ["string", "null"]},
+    "ambiguity": {"type": ["string", "null"]},
+    "contradiction": {"type": ["string", "null"]},
+    "missing_detail": {"type": ["string", "null"]},
+    "research_question_relevance": {"type": "array", "items": {"type": "string"}},
+    "potential_knowledge_query": {"type": ["string", "null"]},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "interpretation_note": {"type": "string"}
+  },
+  "required": [
+    "product_or_feature",
+    "usage_context",
+    "user_behavior",
+    "observable_signal",
+    "impact",
+    "emotion",
+    "ambiguity",
+    "contradiction",
+    "missing_detail",
+    "research_question_relevance",
+    "potential_knowledge_query",
+    "confidence",
+    "interpretation_note"
+  ]
+}

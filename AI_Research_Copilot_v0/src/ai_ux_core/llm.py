@@ -247,7 +247,7 @@ def build_probe_generator_from_env() -> ProbeGenerator | None:
         return None
     return OpenAIResponsesProbeGenerator(
         api_key=api_key,
-        model=os.environ.get("AI_UX_LLM_MODEL", "gpt-5.6-terra"),
-        base_url=os.environ.get("AI_UX_LLM_BASE_URL", "https://api.openai.com/v1"),
-        timeout_seconds=float(os.environ.get("AI_UX_LLM_TIMEOUT_SECONDS", "20")),
+        model=os.environ.get("AI_UX_LLM_MODEL") or "gpt-5.6-terra",
+        base_url=os.environ.get("AI_UX_LLM_BASE_URL") or "https://api.openai.com/v1",
+        timeout_seconds=float(os.environ.get("AI_UX_LLM_TIMEOUT_SECONDS") or "20"),
     )

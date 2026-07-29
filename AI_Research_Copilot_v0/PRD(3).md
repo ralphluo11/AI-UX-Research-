@@ -701,6 +701,55 @@ Interview Turn
 - 报告可编辑；
 - Prototype 先导出 Markdown / HTML，PPT 在后续 Release 实现。
 
+### FR-12A｜Insight / Report Judge 与质量优化
+
+Report 生成不是流水线终点。系统必须在发布前执行：
+
+```text
+Evidence Graph
+→ Draft Insight / Report
+→ Deterministic Validation
+→ Independent LLM Judge
+→ Targeted Revision
+→ Re-validation
+→ Human Approval
+```
+
+确定性检查至少包含：
+
+- Direct quote 是 source transcript 的精确子串；
+- Evidence 关联有效 Interview Turn；
+- Insight 至少关联一条非 rejected Evidence；
+- Recommendation 至少关联一条 Insight；
+- Published Report 不使用 rejected Evidence；
+- AI raw 与 human final 分开保存；
+- Prompt、Model、Schema、Rubric 和 Knowledge 版本完整。
+
+LLM Judge 至少评价：
+
+- Evidence Sufficiency；
+- Claim–Evidence Alignment；
+- Unsupported Inference；
+- Counter-evidence Handling；
+- Specificity；
+- Novelty；
+- Decision Relevance；
+- Actionability；
+- Non-redundancy；
+- Uncertainty Calibration。
+
+规则：
+
+- 任一 Critical hard rule 失败时，Judge 不得将对象标记为 publish-ready；
+- Judge 只能根据提供的 Brief、Evidence、Theme、Insight、Report 和 Rubric 判断；
+- Judge 不得使用外部知识补足证据；
+- Judge 输出必须定位到对象 ID 与 Evidence ID；
+- Judge 只输出评分、问题和局部修改指令，不直接重写完整报告；
+- Reviser 只能修改被 Judge 指定的 target；
+- Generator、Judge、Reviser 使用独立 capability slot、Prompt 和 Trace；
+- Prototype 可临时使用同一模型，但必须隔离上下文；正式质量证明需要人工 Golden Set 校准；
+- 最终发布始终需要 Researcher Approval。
+
 ### FR-13｜Golden Set 与 Evaluation
 
 每条 Golden Case 至少包含：
@@ -973,6 +1022,10 @@ class Evaluator(Protocol): ...
 | `POST` | `/api/studies/{id}/reports` | 生成 Report |
 | `GET` | `/api/sessions/{id}/evaluation` | 导出单场 Evaluation |
 | `POST` | `/api/evaluations/batch` | 批量运行 Golden Set |
+| `GET` | `/api/evaluation-framework` | 获取 Pipeline、Prompt、Schema、Rubric 与 hard rule 状态 |
+| `POST` | `/api/evaluation-framework/validate` | 对 Report Bundle 执行确定性发布检查 |
+| `POST` | `/api/reports/{id}/judge` | 执行 Report LLM Judge |
+| `POST` | `/api/reports/{id}/revise` | 按 Judge issues 进行局部修改 |
 
 ### Knowledge
 
@@ -1151,4 +1204,3 @@ Prototype 的核心交付不是功能数量，而是：
 - Knowledge-enhanced 的价值可被研究员评分；
 - 无 Card 命中时安全回退；
 - 不存在越权 Card 引用或内部信息泄露。
-

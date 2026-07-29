@@ -1,0 +1,16 @@
+{
+  "rubric_id": "insight_quality",
+  "version": "1.0.0",
+  "scale": {"min": 1, "max": 5},
+  "dimensions": [
+    {"id": "evidence_sufficiency", "weight": 0.2, "description": "The linked Evidence is sufficient for the strength and scope of the claim."},
+    {"id": "claim_evidence_alignment", "weight": 0.2, "description": "The Insight accurately reflects the linked Evidence."},
+    {"id": "unsupported_inference", "weight": 0.2, "description": "The Insight avoids unsupported causal, mechanism, prevalence, or intent claims."},
+    {"id": "counter_evidence_handling", "weight": 0.1, "description": "Contradictions and meaningful variation are represented."},
+    {"id": "specificity", "weight": 0.1, "description": "The Insight is specific enough to guide interpretation or decision-making."},
+    {"id": "novelty", "weight": 0.1, "description": "The Insight synthesizes evidence instead of merely restating quotes."},
+    {"id": "decision_relevance", "weight": 0.1, "description": "The Insight supports the Business Decision or Research Questions."}
+  ],
+  "thresholds": {"accept": 4.2, "needs_revision": 3.2},
+  "blocking_dimensions": ["claim_evidence_alignment", "unsupported_inference"]
+}

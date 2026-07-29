@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from threading import RLock
 
+from .analysis import AnalysisPipeline, ReportJudgeService, ResearchLogicRepository
 from .knowledge import load_knowledge_cards
 from .llm import ProbeGenerator, build_probe_generator_from_env
 from .models import (
@@ -36,6 +37,7 @@ class InterviewApplication:
         guide: list[GuideQuestion],
         knowledge_cards: list[KnowledgeCard] | None = None,
         generator: ProbeGenerator | None = None,
+        project_root: str | Path | None = None,
     ) -> None:
         self.brief = brief
         self.guide = sorted(guide, key=lambda item: item.order)
@@ -46,6 +48,14 @@ class InterviewApplication:
             planner=ProbePlanner(generator=generator),
         )
         self.generator = generator
+        self.logic_repository = (
+            ResearchLogicRepository(project_root) if project_root is not None else None
+        )
+        self.analysis_pipeline = (
+            AnalysisPipeline(self.logic_repository)
+            if self.logic_repository is not None
+            else None
+        )
         self._sessions: dict[str, InterviewSession] = {}
         self._lock = RLock()
 
@@ -61,6 +71,21 @@ class InterviewApplication:
             "generation_mode": "llm" if self.generator is not None else "deterministic",
             "model": self.generator.model_name if self.generator is not None else None,
         }
+
+    def evaluation_framework_payload(self) -> dict:
+        if self.logic_repository is None:
+            return {
+                "status": "not_configured",
+                "asset_errors": ["research_logic_repository_not_configured"],
+                "stages": [],
+                "hard_rules": [],
+            }
+        return self.logic_repository.describe()
+
+    def validate_report_bundle(self, payload: dict) -> dict:
+        if self.analysis_pipeline is None:
+            raise ValueError("research_logic_repository_not_configured")
+        return ReportJudgeService(self.analysis_pipeline).evaluate(payload)
 
     def create_session(self) -> dict:
         with self._lock:
@@ -251,4 +276,5 @@ def build_demo_application(
         guide=guide,
         knowledge_cards=cards,
         generator=generator,
+        project_root=project_root,
     )
